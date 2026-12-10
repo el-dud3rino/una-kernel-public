@@ -13,6 +13,7 @@
 
 #include "NotificationService.hpp"
 #include "Crc/Crc32.hpp"
+#include "WatchNotificationRules.hpp"
 
 namespace Ble
 {
@@ -369,7 +370,8 @@ bool NotificationService::notifHandler(const NotifInfo &notif)
 
         std::array<ANCS::AttrInfo, 6> baseAttrList =
         {{
-            {ANCS::NotificationAttributeIDAppIdentifier, 32, {}},
+            {ANCS::NotificationAttributeIDAppIdentifier,
+                    WatchNotificationRules::kMaxAppIdLen, {}},
             {ANCS::NotificationAttributeIDTitle, 255, {}},
             {ANCS::NotificationAttributeIDSubtitle, 255, {}},
             {ANCS::NotificationAttributeIDDate, 16, {}},
@@ -411,7 +413,8 @@ bool NotificationService::notifHandler(const NotifInfo &notif)
 
         std::array<CANS::AttrInfo, 6> baseAttrList =
         {{
-            {CANS::AttributeID::ATTRIBUTE_ID_APP_ID, 32, {}},
+            {CANS::AttributeID::ATTRIBUTE_ID_APP_ID,
+                    WatchNotificationRules::kMaxAppIdLen, {}},
             {CANS::AttributeID::ATTRIBUTE_ID_TITLE, 255, {}},
             {CANS::AttributeID::ATTRIBUTE_ID_SUBTITLE, 255, {}},
             {CANS::AttributeID::ATTRIBUTE_ID_TIMESTAMP, 16, {}},

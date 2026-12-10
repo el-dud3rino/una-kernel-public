@@ -3164,6 +3164,16 @@
 			<locationURI>PARENT-2-PROJECT_LOC/Libs/Source/Components/Settings/SettingsAppSorting.cpp</locationURI>
 		</link>
 		<link>
+			<name>Libs/Source/Components/Settings/SettingsNotificationRules.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-2-PROJECT_LOC/Libs/Source/Components/Settings/SettingsNotificationRules.cpp</locationURI>
+		</link>
+		<link>
+			<name>Libs/Source/Components/Settings/NotificationRulesJson.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-2-PROJECT_LOC/Libs/Source/Components/Settings/NotificationRulesJson.cpp</locationURI>
+		</link>
+		<link>
 			<name>Libs/Source/Components/Settings/SettingsAccessories.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-2-PROJECT_LOC/Libs/Source/Components/Settings/SettingsAccessories.cpp</locationURI>

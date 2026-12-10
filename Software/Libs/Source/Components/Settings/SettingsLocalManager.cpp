@@ -38,6 +38,11 @@
  *     "mon":{"start":1320,"end":420},
  *     ...
  *     "sun":{"start":1320,"end":420}
+ *   },
+ *   "quiet":{
+ *     "schedule":false,
+ *     "mon":{"start":1320,"end":420},
+ *     ...
  *   }
  * }
  * @endcode
@@ -70,10 +75,32 @@ constexpr const char *kDayKeys[WatchSettingsLocal::Sleep::kDays] = {
     "mon", "tue", "wed", "thu", "fri", "sat", "sun"
 };
 
+/// Read the day windows under 'group' ("sleep", "quiet"). A missing or
+/// out-of-range value leaves that bound as it was.
+void readWindows(SDK::JsonStreamReader &r, const char *group,
+                 WatchSettingsLocal::Sleep &sleep)
+{
+    char key[24] {};
+    for (uint8_t d = 0; d < WatchSettingsLocal::Sleep::kDays; ++d) {
+        WatchSettingsLocal::Sleep::Window &w = sleep.days[d];
+        uint16_t minutes = 0;
+
+        std::snprintf(key, sizeof(key), "%s.%s.start", group, kDayKeys[d]);
+        if (r.get(key, minutes) && minutes < WatchSettingsLocal::Sleep::kMinutesPerDay) {
+            w.startMin = minutes;
+        }
+
+        std::snprintf(key, sizeof(key), "%s.%s.end", group, kDayKeys[d]);
+        if (r.get(key, minutes) && minutes < WatchSettingsLocal::Sleep::kMinutesPerDay) {
+            w.endMin = minutes;
+        }
+    }
+}
+
 } // namespace
 
 LocalManager::LocalManager() :
-        Settings::ManagerBase<WatchSettingsLocal>(SETTINGS_LOCAL_FILE_FULL_PATH)
+        Settings::ManagerBase<WatchSettingsLocal, 2048>(SETTINGS_LOCAL_FILE_FULL_PATH)
 {
 }
 
@@ -172,21 +199,11 @@ bool LocalManager::parse(const char*         buff,
     r.get("sleep.scheduledActive",   settings.sleep.scheduledActive);
     r.get("sleep.alertsMutedBefore", settings.sleep.alertsMutedBefore);
 
-    char key[] = "sleep.xxx.start";
-    for (uint8_t d = 0; d < WatchSettingsLocal::Sleep::kDays; ++d) {
-        WatchSettingsLocal::Sleep::Window &w = settings.sleep.days[d];
-        uint16_t minutes = 0;
+    readWindows(r, "sleep", settings.sleep);
 
-        std::snprintf(key, sizeof(key), "sleep.%s.start", kDayKeys[d]);
-        if (r.get(key, minutes) && minutes < WatchSettingsLocal::Sleep::kMinutesPerDay) {
-            w.startMin = minutes;
-        }
-
-        std::snprintf(key, sizeof(key), "sleep.%s.end", kDayKeys[d]);
-        if (r.get(key, minutes) && minutes < WatchSettingsLocal::Sleep::kMinutesPerDay) {
-            w.endMin = minutes;
-        }
-    }
+    // Version 6. Absent in older files, which leaves quiet hours off.
+    r.get("quiet.schedule", settings.quiet.schedule);
+    readWindows(r, "quiet", settings.quiet);
 
     return true;
 }
@@ -265,6 +282,17 @@ size_t LocalManager::create(const WatchSettingsLocal& settings,
             SDK::JsonStreamWriter::KeyedMapScope day{w, kDayKeys[d]};
             w.add("start", settings.sleep.days[d].startMin);
             w.add("end", settings.sleep.days[d].endMin);
+        }
+    }
+
+    {
+        SDK::JsonStreamWriter::KeyedMapScope m{w, "quiet"};
+        w.add("schedule", settings.quiet.schedule);
+
+        for (uint8_t d = 0; d < WatchSettingsLocal::Sleep::kDays; ++d) {
+            SDK::JsonStreamWriter::KeyedMapScope day{w, kDayKeys[d]};
+            w.add("start", settings.quiet.days[d].startMin);
+            w.add("end", settings.quiet.days[d].endMin);
         }
     }
 

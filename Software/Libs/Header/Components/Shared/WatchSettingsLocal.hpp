@@ -23,7 +23,7 @@
 struct WatchSettingsLocal {
 
     /// Settings version.
-    static constexpr uint8_t kVersion = 5;
+    static constexpr uint8_t kVersion = 6;
 
     /**
      * @brief GPS power mode enumeration.
@@ -234,6 +234,14 @@ struct WatchSettingsLocal {
     /// data, log streaming). Switched on the watch, in Settings > Device.
     bool developerMode = false;
 
+    // Added in version 6
+    /// Quiet hours: inside one of these windows a phone notification still
+    /// pops up, but without sound, vibration or lighting the screen. Unlike
+    /// sleep mode it leaves lift-to-wake alone and has no state of its own:
+    /// only 'schedule' and 'days' are used, and the GUI checks the clock when
+    /// a notification arrives.
+    Sleep quiet;
+
     /**
      * @brief Equality operator to compare two local settings configurations.
      * @param other The other SettingsLocal object to compare.
@@ -251,7 +259,8 @@ struct WatchSettingsLocal {
                 watchfaceAppId == other.watchfaceAppId &&
                 backlight == other.backlight &&
                 sleep == other.sleep &&
-                developerMode == other.developerMode);
+                developerMode == other.developerMode &&
+                quiet == other.quiet);
     }
 
     /**

@@ -14,6 +14,8 @@
 #include <string>
 #include <ctime>
 
+#include "WatchNotificationRules.hpp"
+
 namespace Ble
 {
 class NotificationService; // Forward declaration
@@ -78,6 +80,14 @@ public:
     const std::string& getAppId() const { return appId; }
     const std::string& getPositiveAction() const { return positiveAction; }
     const std::string& getNegativeAction() const { return negativeAction; }
+
+    /**
+     * @brief   How this notification alerts, from the per-app rules.
+     * @note    Set by the backend before the notification reaches the GUI.
+     *          Never NotificationMode::Block: blocked notifications are dropped.
+     */
+    NotificationMode getMode() const { return mode; }
+    void setMode(NotificationMode m) { mode = m; }
 
     void markAsShown() { shown = true; }
     bool isShown() { return shown; }
@@ -155,6 +165,7 @@ public:
             appId = other.appId;
             positiveAction = other.positiveAction;
             negativeAction = other.negativeAction;
+            mode = other.mode;
             shown = other.shown;
             read = other.read;
         }
@@ -172,6 +183,8 @@ protected:
     std::string appId;          ///< Identifier for the application associated with the notification.
     std::string positiveAction; ///< Action to perform for a positive response (e.g., "Accept").
     std::string negativeAction; ///< Action to perform for a negative response (e.g., "Decline").
+
+    NotificationMode mode = NotificationMode::Default; ///< Alerting chosen by the per-app rules.
 
     bool shown = false;         ///< Flag to mark notification as shown.
     bool read = false;          ///< Flag to mark notification as read.

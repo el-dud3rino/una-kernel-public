@@ -20,12 +20,17 @@ public:
     uint16_t getPositionId();
 
     void setSchedule(bool on);
+
+    /// Edit quiet hours (title, and where R2 goes back to) instead of sleep mode.
+    void setQuiet(bool quiet);
     void setWindows(const WatchSettingsLocal::Sleep &sleep, bool twelveHour);
 
 protected:
     using Sleep = WatchSettingsLocal::Sleep;
 
     bool mSchedule = false;
+    bool mQuiet = false;
+    touchgfx::Unicode::UnicodeChar mTitle[16] {};
 
     /// The day items' tips, "22:00-07:00". The menu points into these.
     static constexpr uint16_t kWindowTextSize = 16;

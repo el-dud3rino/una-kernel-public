@@ -57,6 +57,18 @@ void SettingsSleepView::setSchedule(bool on)
     menu.invalidate();
 }
 
+void SettingsSleepView::setQuiet(bool quiet)
+{
+    mQuiet = quiet;
+    if (quiet) {
+        touchgfx::Unicode::strncpy(mTitle, "QUIET HOURS", 16);
+        menu.setTitle(mTitle);
+    } else {
+        menu.setTitle(T_TEXT_SLEEP_MODE_UC);
+    }
+    menu.invalidate();
+}
+
 void SettingsSleepView::setWindows(const WatchSettingsLocal::Sleep &sleep, bool twelveHour)
 {
     for (uint8_t d = 0; d < Sleep::kDays; ++d) {
@@ -94,6 +106,10 @@ void SettingsSleepView::handleKeyEvent(uint8_t key)
     }
 
     if (key == Gui::Config::Button::R2) {
-        application().gotoSettingsBacklightScreenNoTransition();
+        if (mQuiet) {
+            application().gotoSettingsNotificationsScreenNoTransition();
+        } else {
+            application().gotoSettingsBacklightScreenNoTransition();
+        }
     }
 }

@@ -15,6 +15,9 @@ void SettingsBacklightPresenter::activate()
     // Reset nested menu position
     model->setPosMenuSleep(Gui::Config::Menu::Top::Settings::Backlight::Sleep::ID_DEFAULT);
 
+    // The schedule screens opened from here edit sleep mode, not quiet hours.
+    model->setScheduleEditQuiet(false);
+
     // Reset idle timer
     model->resetIdleTimer();
 

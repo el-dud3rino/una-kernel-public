@@ -117,6 +117,25 @@ struct SleepModeSet {
 /// is looked at on the backend thread, which owns the settings.
 struct SleepScheduleCheck {};
 
+/// Ask for the per-app notification rules; answered with
+/// B2GEvent::NotificationRules.
+struct NotificationRulesReq {};
+
+/// Set one per-app rule (Settings -> Notifications). With 'others' set, the
+/// mode for apps with no rule of their own instead, and 'app' is ignored.
+struct NotificationRuleSet {
+    char app[WatchNotificationRules::kMaxAppIdLen + 1];
+    NotificationMode mode;
+    bool others;
+};
+
+/// Not from the GUI: a notification arrived from an app with no rule of its
+/// own. Posted from the BLE thread so the rules file is written on the
+/// backend thread.
+struct NotificationAppSeen {
+    char app[WatchNotificationRules::kMaxAppIdLen + 1];
+};
+
 // Request to get the list of apps
 struct UserAppListReq {
     App::Type type;
@@ -318,6 +337,9 @@ using Data = std::variant<
         SettingsLocal,
         SleepModeSet,
         SleepScheduleCheck,
+        NotificationRulesReq,
+        NotificationRuleSet,
+        NotificationAppSeen,
 
         UserAppListReq,
         UserAppIdsReq,
@@ -626,6 +648,11 @@ struct HomeWidget {
     HomeWidgetData data;
 };
 
+/// The per-app notification rules, answering G2BEvent::NotificationRulesReq.
+struct NotificationRules {
+    std::shared_ptr<const WatchNotificationRules> rules;
+};
+
 // Define the data types that can be sent from Backend to GUI
 using Data = std::variant<
         Booted,
@@ -662,6 +689,7 @@ using Data = std::variant<
 
         Settings,
         SettingsLocal,
+        NotificationRules,
 
         UserAppList,
         UserAppIds,

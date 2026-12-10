@@ -15,6 +15,7 @@ void SettingsSleepPresenter::activate()
     // Reset idle timer
     model->resetIdleTimer();
 
+    view.setQuiet(model->isScheduleEditQuiet());
     onLocalSettings(model->getLocalSettings());
 }
 
@@ -25,13 +26,14 @@ void SettingsSleepPresenter::deactivate()
 
 void SettingsSleepPresenter::onLocalSettings(const WatchSettingsLocal &sett)
 {
-    view.setSchedule(sett.sleep.schedule);
-    view.setWindows(sett.sleep, sett.clock.format == WatchSettingsLocal::Clock::FMT_12H);
+    const WatchSettingsLocal::Sleep &s = model->isScheduleEditQuiet() ? sett.quiet : sett.sleep;
+    view.setSchedule(s.schedule);
+    view.setWindows(s, sett.clock.format == WatchSettingsLocal::Clock::FMT_12H);
 }
 
 void SettingsSleepPresenter::saveSchedule(bool on)
 {
     WatchSettingsLocal sett = model->getLocalSettings();
-    sett.sleep.schedule = on;
+    (model->isScheduleEditQuiet() ? sett.quiet : sett.sleep).schedule = on;
     model->saveLocalSettings(sett);
 }

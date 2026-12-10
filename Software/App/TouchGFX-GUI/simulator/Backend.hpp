@@ -50,7 +50,7 @@ public:
             std::visit([this](auto &&value) {
                 using T = std::decay_t<decltype(value)>;
                 if constexpr (std::is_same_v<T, std::monostate>) {
-                    break;
+                    return;     // 'break' is not valid in a lambda (GCC rejects it)
                 } else if constexpr (std::is_same_v<T, G2BEvent::SettingsLocal>) {
                     // Kept, so the sleep answer below does not hand the GUI
                     // back settings older than the ones it just saved.
@@ -59,6 +59,24 @@ public:
                     LOG_DEBUG("Backend. Sleep mode %s\n", value.on ? "on" : "off");
                     SleepMode::set(mLocalSettings, value.on);
                     sendToGui(B2GEvent::SettingsLocal {mLocalSettings});
+                } else if constexpr (std::is_same_v<T, G2BEvent::BacklightCtrl>) {
+                    LOG_DEBUG("Backend. Backlight %s\n", value.state ? "on" : "off");
+                } else if constexpr (std::is_same_v<T, G2BEvent::VibroCtrl>) {
+                    LOG_DEBUG("Backend. Vibro (%u notes)\n", static_cast<unsigned>(value.num));
+                } else if constexpr (std::is_same_v<T, G2BEvent::BuzzerCtrl>) {
+                    LOG_DEBUG("Backend. Buzzer (%u notes)\n", static_cast<unsigned>(value.num));
+                } else if constexpr (std::is_same_v<T, G2BEvent::NotificationRulesReq>) {
+                    sendToGui(B2GEvent::NotificationRules {
+                            std::make_shared<const WatchNotificationRules>(simRules())});
+                } else if constexpr (std::is_same_v<T, G2BEvent::NotificationRuleSet>) {
+                    const std::string_view app(value.app, strnlen(value.app, sizeof(value.app)));
+                    LOG_DEBUG("Backend. Rule [%s] -> %s\n", value.others ? "others" : value.app,
+                            NotificationModeName::ToString(value.mode));
+                    if (value.others) {
+                        simRules().defaultMode = value.mode;
+                    } else {
+                        simRules().setMode(app, value.mode);
+                    }
                 } else  if constexpr (std::is_same_v<T, G2BEvent::BleStartPairing>) {
                     LOG_DEBUG("Backend. Start pairing\n");
                     mBlePairingWait = true;
@@ -558,6 +576,27 @@ private:
 
     std::queue<G2BEvent::Data> mGuiRxQueue;
     std::queue<B2GEvent::Data> mGuiTxQueue;
+
+    /// Per-app notification rules, as if the watch had seen these apps.
+    static WatchNotificationRules &simRules()
+    {
+        static WatchNotificationRules sRules = [] {
+            WatchNotificationRules r {};
+            r.defaultMode = NotificationMode::Default;
+            r.rules = {
+                {"com.facebook.*", NotificationMode::Block},
+                {"com.google.android.youtube", NotificationMode::Block},
+                {"com.google.android.gm", NotificationMode::Silent},
+                {"com.google.android.calendar", NotificationMode::Display},
+                {"com.example.someshop", NotificationMode::Default},
+                {"com.whatsapp", NotificationMode::Vibrate},
+                {"com.google.android.apps.messaging", NotificationMode::Default},
+                {"com.google.android.dialer", NotificationMode::VibrateSound},
+            };
+            return r;
+        }();
+        return sRules;
+    }
 
     /// Written this tick, readable the next. Nothing goes straight onto
     /// mGuiTxQueue -- see sendToGui().

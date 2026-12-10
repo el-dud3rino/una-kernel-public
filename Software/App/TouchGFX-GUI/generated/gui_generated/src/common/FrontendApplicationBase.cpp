@@ -99,6 +99,8 @@
 #include <gui/settingssleep_screen/SettingsSleepPresenter.hpp>
 #include <gui/settingssleepday_screen/SettingsSleepDayView.hpp>
 #include <gui/settingssleepday_screen/SettingsSleepDayPresenter.hpp>
+#include <gui/settingsnotifications_screen/SettingsNotificationsView.hpp>
+#include <gui/settingsnotifications_screen/SettingsNotificationsPresenter.hpp>
 #include <gui/trackingmenu_screen/TrackingMenuView.hpp>
 #include <gui/trackingmenu_screen/TrackingMenuPresenter.hpp>
 #include <gui/userapp_screen/UserAppView.hpp>
@@ -686,6 +688,19 @@ void FrontendApplicationBase::gotoSettingsBacklightTimeoutScreenNoTransition()
 void FrontendApplicationBase::gotoSettingsBacklightTimeoutScreenNoTransitionImpl()
 {
     touchgfx::makeTransition<SettingsBacklightTimeoutView, SettingsBacklightTimeoutPresenter, touchgfx::NoTransition, Model >(&currentScreen, &currentPresenter, frontendHeap, &currentTransition, &model);
+}
+
+// SettingsNotifications
+
+void FrontendApplicationBase::gotoSettingsNotificationsScreenNoTransition()
+{
+    transitionCallback = touchgfx::Callback<FrontendApplicationBase>(this, &FrontendApplicationBase::gotoSettingsNotificationsScreenNoTransitionImpl);
+    pendingScreenTransitionCallback = &transitionCallback;
+}
+
+void FrontendApplicationBase::gotoSettingsNotificationsScreenNoTransitionImpl()
+{
+    touchgfx::makeTransition<SettingsNotificationsView, SettingsNotificationsPresenter, touchgfx::NoTransition, Model >(&currentScreen, &currentPresenter, frontendHeap, &currentTransition, &model);
 }
 
 // SettingsSleep

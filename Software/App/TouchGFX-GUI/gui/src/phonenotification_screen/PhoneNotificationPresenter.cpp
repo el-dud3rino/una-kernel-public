@@ -39,9 +39,9 @@ void  PhoneNotificationPresenter::onPhoneNotificationRemoved(uint32_t uid, bool 
     view.removed(uid, all);
 }
 
-void PhoneNotificationPresenter::play()
+void PhoneNotificationPresenter::play(const std::shared_ptr<PhoneNotification> &notification)
 {
-    model->phoneNotificationPlay();
+    model->phoneNotificationPlay(notification);
 }
 
 void PhoneNotificationPresenter::stopPlay()

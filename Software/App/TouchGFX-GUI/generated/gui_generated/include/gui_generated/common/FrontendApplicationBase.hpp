@@ -155,6 +155,9 @@ public:
     // SettingsSleepDay
     void gotoSettingsSleepDayScreenNoTransition();
 
+    // SettingsNotifications
+    void gotoSettingsNotificationsScreenNoTransition();
+
     // TrackingMenu
     void gotoTrackingMenuScreenNoTransition();
 
@@ -312,6 +315,9 @@ protected:
 
     // SettingsSleepDay
     void gotoSettingsSleepDayScreenNoTransitionImpl();
+
+    // SettingsNotifications
+    void gotoSettingsNotificationsScreenNoTransitionImpl();
 
     // TrackingMenu
     void gotoTrackingMenuScreenNoTransitionImpl();

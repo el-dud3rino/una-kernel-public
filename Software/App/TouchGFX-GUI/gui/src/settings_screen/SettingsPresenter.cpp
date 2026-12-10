@@ -18,6 +18,7 @@ void SettingsPresenter::activate()
     model->setPosMenuBacklight(Gui::Config::Menu::Top::Settings::Backlight::ID_DEFAULT);
     model->setPosMenuSleep(Gui::Config::Menu::Top::Settings::Backlight::Sleep::ID_DEFAULT);
     model->setPosMenuSensors(0);
+    model->setPosMenuNotifications(0);
 
     // Reset idle timer
     model->resetIdleTimer();

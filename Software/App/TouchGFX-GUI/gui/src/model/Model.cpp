@@ -3,6 +3,10 @@
 #include <gui/common/FrontendApplication.hpp>
 #include <gui/topmenu_screen/TopMenuOrder.hpp>
 #include <algorithm>
+#include <cstring>
+
+// By relative path: the simulator does not carry Components/ on its include path.
+#include "../../../../../Libs/Header/Components/SleepMode/SleepSchedule.hpp"
 
 #if !defined(SIMULATOR)
 #include <TouchGFXHAL.hpp>
@@ -128,6 +132,19 @@ void Model::tick()
 
     // After the pump, so a confirmation arriving on the expiry tick still counts
     decPendingLaunchTimer();
+
+    tickNotificationVibroStop();
+}
+
+void Model::tickNotificationVibroStop()
+{
+    if (mNotificationVibroStopTicks == 0) {
+        return;
+    }
+    if (--mNotificationVibroStopTicks == 0 && mNotificationVibroStarted) {
+        mBackend.sendEventToBackend(G2BEvent::VibroCtrl {});
+        mNotificationVibroStarted = false;
+    }
 }
 
 void Model::handleKeyEvent(uint8_t key)
@@ -704,7 +721,7 @@ void Model::bleStopFCC()
 
 
 // BLE Phone notification
-void Model::phoneNotificationPlay()
+void Model::phoneNotificationPlay(const std::shared_ptr<PhoneNotification> &notification)
 {
     // Muted means no alerting of any kind, lighting the screen included: a
     // notification must not glow in a cinema or a dark bedroom. Only the
@@ -716,17 +733,63 @@ void Model::phoneNotificationPlay()
         return;
     }
 
+    // Quiet hours: the popup still shows (the caller decides that), but
+    // nothing alerts and the screen stays dark, as when muted.
+    if (quietHoursNow()) {
+        LOG_DEBUG("Notification alert suppressed: quiet hours\n");
+        return;
+    }
+
+    // Per-app rule (WatchNotificationRules.hpp). "Default" keeps the watch's
+    // own vibration/sound settings; the others choose the alerts explicitly.
+    const NotificationMode mode = notification ? notification->getMode()
+                                               : NotificationMode::Default;
+    bool vibrate = false;
+    bool sound = false;
+    switch (mode) {
+        case NotificationMode::Silent:
+            // Only a call reaches the popup when silent (so it can be
+            // answered); it must not light up or alert.
+            return;
+        case NotificationMode::Display:
+            break;
+        case NotificationMode::Vibrate:
+            vibrate = true;
+            break;
+        case NotificationMode::Sound:
+            sound = true;
+            break;
+        case NotificationMode::VibrateSound:
+            vibrate = true;
+            sound = true;
+            break;
+        case NotificationMode::Default:
+        case NotificationMode::Block:  // never reaches the GUI
+        default:
+            vibrate = mSettings.local.vibro.msgCalls;
+            sound = mSettings.local.sound.msgCalls;
+            break;
+    }
+
     mBackend.sendEventToBackend(G2BEvent::BacklightCtrl {true, 1000});
 
-    if (mSettings.local.vibro.msgCalls) {
+    if (vibrate) {
         G2BEvent::VibroCtrl vdata {};
         vdata.notes[0].effect = Interface::IVibro::ALERT_1000MS_100;
         vdata.num = 1;
         mBackend.sendEventToBackend(vdata);
         mNotificationVibroStarted = true;
+
+        // Messages get a short buzz; calls keep the full alert.
+        const auto category = notification ? notification->getCategory()
+                : PhoneNotification::Category::MESSAGE;
+        const bool isCall = category == PhoneNotification::Category::INCOMING_CALL ||
+                category == PhoneNotification::Category::ACTIVE_CALL;
+        mNotificationVibroStopTicks = isCall ? 0 :
+                std::max<uint32_t>(1, GUI_CONFIG_MS_2_TICKS(kMessageVibroMs));
     }
 
-    if (mSettings.local.sound.msgCalls) {
+    if (sound) {
         G2BEvent::BuzzerCtrl bdata{};
         bdata.notes[0] = { 100, 3 };
         bdata.notes[1] = { 100, 1 };
@@ -755,6 +818,8 @@ void Model::phoneNotificationStop()
     // pattern, so a matched stop at the screen's 5s close can still cut an app
     // cue that started in between. Closing that needs the backend to track
     // which side played last; it is a pre-existing race, not one added here.
+    mNotificationVibroStopTicks = 0;
+
     if (mNotificationVibroStarted) {
         mBackend.sendEventToBackend(G2BEvent::VibroCtrl {});
         mNotificationVibroStarted = false;
@@ -1538,9 +1603,10 @@ void Model::onDataEvent(const B2GEvent::PhoneNotificationAdd &evt)
             evicted = true;
         }
         mPhoneNotifications.push_back(evt.notification);
-        // Hide notification if it disabled in APP
+        // Hide notification if it disabled in APP, or silenced by its rule
         auto app = getActiveApp();
-        if (!app || app->caps.enPhoneNotification) {
+        if ((!app || app->caps.enPhoneNotification) &&
+                phoneNotificationWantsPopup(*evt.notification)) {
             modelListener->onPhoneNotificationNew(evt.notification);
         } else {
             evt.notification->markAsShown();
@@ -1557,7 +1623,8 @@ void Model::onDataEvent(const B2GEvent::PhoneNotificationAdd &evt)
         if (!(*it)->hasSameContent(*evt.notification)) {
             *it = evt.notification;
             auto app = getActiveApp();
-            if (!app || app->caps.enPhoneNotification) {
+            if ((!app || app->caps.enPhoneNotification) &&
+                    phoneNotificationWantsPopup(*evt.notification)) {
                 modelListener->onPhoneNotificationNew(evt.notification);
             } else {
                 evt.notification->markAsShown();
@@ -1568,6 +1635,17 @@ void Model::onDataEvent(const B2GEvent::PhoneNotificationAdd &evt)
 
     HeapTelemetry::PhoneNotificationCount().store(
             static_cast<uint32_t>(mPhoneNotifications.size()), std::memory_order_relaxed);
+}
+
+bool Model::phoneNotificationWantsPopup(const PhoneNotification &notification)
+{
+    // A silent app's notification goes to the list only. Calls still pop up,
+    // since a call has to be answerable; phoneNotificationPlay() keeps them
+    // quiet.
+    const auto category = notification.getCategory();
+    return notification.getMode() != NotificationMode::Silent ||
+            category == PhoneNotification::Category::INCOMING_CALL ||
+            category == PhoneNotification::Category::ACTIVE_CALL;
 }
 
 void Model::evictOldestPhoneNotification()
@@ -1664,6 +1742,50 @@ void Model::onDataEvent(const B2GEvent::Settings &evt)
         mSettings.common = evt.settings;
         modelListener->onCommonSettings(mSettings.common);
     }
+}
+
+void Model::onDataEvent(const B2GEvent::NotificationRules &evt)
+{
+    if (evt.rules) {
+        modelListener->onNotificationRules(evt.rules);
+    }
+}
+
+bool Model::quietHoursNow() const
+{
+    const WatchSettingsLocal::Sleep &quiet = mSettings.local.quiet;
+    if (!quiet.schedule) {
+        return false;
+    }
+
+    const uint16_t minute = static_cast<uint16_t>(mDateTime.tm_hour * 60 + mDateTime.tm_min);
+    return SleepMode::inWindow(quiet, SleepMode::dayFromTmWday(mDateTime.tm_wday),
+                               minute % WatchSettingsLocal::Sleep::kMinutesPerDay);
+}
+
+void Model::notificationRulesRequest()
+{
+    mBackend.sendEventToBackend(G2BEvent::NotificationRulesReq {});
+}
+
+void Model::notificationRuleSet(const std::string &app, NotificationMode mode)
+{
+    if (app.empty() || app.size() > WatchNotificationRules::kMaxAppIdLen) {
+        return;
+    }
+    G2BEvent::NotificationRuleSet evt {};
+    std::memcpy(evt.app, app.data(), app.size());
+    evt.mode = mode;
+    evt.others = false;
+    mBackend.sendEventToBackend(evt);
+}
+
+void Model::notificationRuleSetOthers(NotificationMode mode)
+{
+    G2BEvent::NotificationRuleSet evt {};
+    evt.mode = mode;
+    evt.others = true;
+    mBackend.sendEventToBackend(evt);
 }
 
 void Model::onDataEvent(const B2GEvent::SettingsLocal &evt)

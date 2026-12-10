@@ -19,6 +19,7 @@ public:
     int16_t getNumberOfItems();
 
     void setTitle(TypedTextId msgId);
+    void setTitle(touchgfx::Unicode::UnicodeChar *msg);
     void showTitle(bool state);
 
     void setBackground(BitmapId iconId);

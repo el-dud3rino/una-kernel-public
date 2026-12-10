@@ -12,7 +12,9 @@ else()
 endif()
 
 # These host tests cover kernel-side code only. Tests that target SDK code live
-# in the SDK repo (SDK/Tests/Host), so this harness compiles no SDK sources.
+# in the SDK repo (SDK/Tests/Host), so this harness compiles no SDK sources --
+# except the SDK JSON reader/writer (una_host_sdk_json below), which kernel
+# settings parsers are built on and cannot be tested without.
 # SDK *headers* are on the include path because kernel classes implement SDK
 # interfaces (e.g. MemAllocator : IAppMemory); the submodule must be populated
 # (git submodule update --init), as it already is in CI.
@@ -66,6 +68,7 @@ set(KERNEL_LIB_SOURCES
     "${UNA_KERNEL_ROOT}/Software/Libs/Source/Components/App/Validator.cpp"
     "${UNA_KERNEL_ROOT}/Software/Libs/Source/Components/App/AliasRules.cpp"
     "${UNA_KERNEL_ROOT}/Software/Libs/Source/Components/Crc/Crc32.cpp"
+    "${UNA_KERNEL_ROOT}/Software/Libs/Source/Components/Settings/NotificationRulesJson.cpp"
     "${UNA_KERNEL_ROOT}/Software/Libs/Source/Hardware/AG3335/AirohaEpoParser.cpp"
     "${UNA_KERNEL_ROOT}/Software/Libs/Source/Components/CLI/CLIInput.c"
     "${UNA_KERNEL_ROOT}/Software/Libs/Source/Components/CLI/CLIHistory.c"
@@ -94,6 +97,24 @@ else()
     set_source_files_properties(${BMM350_SENSOR_API} PROPERTIES COMPILE_OPTIONS "-w")
 endif()
 
+# SDK JSON (and the coreJSON it wraps), used by the kernel's settings parsers.
+# Built as-is: it is SDK code, tested in the SDK repo, so it is not held to the
+# kernel's warning set.
+add_library(una_host_sdk_json STATIC
+    "${UNA_KERNEL_ROOT}/SDK/Libs/Source/JSON/JsonStreamReader.cpp"
+    "${UNA_KERNEL_ROOT}/SDK/Libs/Source/JSON/JsonStreamWriter.cpp"
+    "${UNA_KERNEL_ROOT}/SDK/ThirdParty/coreJSON/source/core_json.c"
+)
+target_include_directories(una_host_sdk_json PUBLIC
+    "${UNA_KERNEL_ROOT}/SDK/Libs/Header"
+    "${UNA_KERNEL_ROOT}/SDK/ThirdParty/coreJSON/source/include"
+)
+if(MSVC)
+    target_compile_options(una_host_sdk_json PRIVATE "/w")
+else()
+    target_compile_options(una_host_sdk_json PRIVATE "-w")
+endif()
+
 add_library(una_host_test_support STATIC
     ${KERNEL_LIB_SOURCES}
     ${BMM350_SENSOR_API}
@@ -115,6 +136,7 @@ target_include_directories(una_host_test_support PUBLIC
     "${UNA_KERNEL_ROOT}/Software/Libs/Header/Components/External/BLE/Services/ANCS"
     "${UNA_KERNEL_ROOT}/Software/Libs/Header/Components/External/BLE/Services/CAMS"
     "${UNA_KERNEL_ROOT}/Software/Libs/Header/Components/External/BLE/Services/CANS"
+    "${UNA_KERNEL_ROOT}/Software/Libs/Header/Components/Settings"
     "${UNA_KERNEL_ROOT}/Software/Libs/Header/Interfaces/Components"
     "${UNA_KERNEL_ROOT}/Software/Libs/Header/Interfaces/Drivers"
     "${UNA_KERNEL_ROOT}/Software/Libs/Header/Hardware"
@@ -122,6 +144,8 @@ target_include_directories(una_host_test_support PUBLIC
     "${UNA_KERNEL_ROOT}/SDK/Libs/Header"
     "${CMAKE_CURRENT_BINARY_DIR}/firmware-config"
 )
+
+target_link_libraries(una_host_test_support PUBLIC una_host_sdk_json)
 
 add_executable(una-host-tests
     kernel/AccessoryAdvParser_test.cpp
@@ -182,6 +206,7 @@ add_executable(una-host-tests
     kernel/MessagePool_test.cpp
     kernel/MotionTracker_test.cpp
     kernel/MS5837_test.cpp
+    kernel/NotificationRules_test.cpp
     kernel/NowPlayingTracker_test.cpp
     kernel/ProfileCps_test.cpp
     kernel/ProfileCsc_test.cpp

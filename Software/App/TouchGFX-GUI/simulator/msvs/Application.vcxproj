@@ -262,6 +262,9 @@
     <ClCompile Include="..\..\gui\src\settingssleep_screen\SettingsSleepPresenter.cpp"/>
     <ClCompile Include="..\..\gui\src\settingssleep_screen\SettingsSleepView.cpp"/>
     <ClCompile Include="..\..\generated\gui_generated\src\settingssleep_screen\SettingsSleepViewBase.cpp"/>
+    <ClCompile Include="..\..\gui\src\settingsnotifications_screen\SettingsNotificationsPresenter.cpp"/>
+    <ClCompile Include="..\..\gui\src\settingsnotifications_screen\SettingsNotificationsView.cpp"/>
+    <ClCompile Include="..\..\generated\gui_generated\src\settingsnotifications_screen\SettingsNotificationsViewBase.cpp"/>
   </ItemGroup>
   <ItemGroup>
     <None Include="$(ApplicationRoot)\assets\texts\texts.xml"/>
@@ -657,6 +660,9 @@
     <ClInclude Include="..\..\gui\include\gui\settingssleep_screen\SettingsSleepPresenter.hpp"/>
     <ClInclude Include="..\..\gui\include\gui\settingssleep_screen\SettingsSleepView.hpp"/>
     <ClInclude Include="..\..\generated\gui_generated\include\gui_generated\settingssleep_screen\SettingsSleepViewBase.hpp"/>
+    <ClInclude Include="..\..\gui\include\gui\settingsnotifications_screen\SettingsNotificationsPresenter.hpp"/>
+    <ClInclude Include="..\..\gui\include\gui\settingsnotifications_screen\SettingsNotificationsView.hpp"/>
+    <ClInclude Include="..\..\generated\gui_generated\include\gui_generated\settingsnotifications_screen\SettingsNotificationsViewBase.hpp"/>
     <ClInclude Include="..\..\gui\include\gui\common\BacklightLabels.hpp"/>
   </ItemGroup>
   <ItemGroup>

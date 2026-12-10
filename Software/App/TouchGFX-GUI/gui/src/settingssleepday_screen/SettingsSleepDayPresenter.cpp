@@ -14,7 +14,8 @@ void SettingsSleepDayPresenter::activate()
     const WatchSettingsLocal &sett = model->getLocalSettings();
     const uint8_t day = model->getSleepEditDay() % WatchSettingsLocal::Sleep::kDays;
 
-    view.set(day, sett.sleep.days[day].startMin, sett.sleep.days[day].endMin,
+    const WatchSettingsLocal::Sleep &s = model->isScheduleEditQuiet() ? sett.quiet : sett.sleep;
+    view.set(day, s.days[day].startMin, s.days[day].endMin,
              sett.clock.format == WatchSettingsLocal::Clock::FMT_12H);
 
     // Reset idle timer
@@ -33,6 +34,7 @@ void SettingsSleepDayPresenter::save(uint8_t day, uint16_t startMin, uint16_t en
     constexpr uint8_t kSaturday = 5;    // days[] is Monday first
 
     WatchSettingsLocal sett = model->getLocalSettings();
+    Sleep &target = model->isScheduleEditQuiet() ? sett.quiet : sett.sleep;
 
     for (uint8_t d = 0; d < Sleep::kDays; ++d) {
         bool apply = false;
@@ -45,8 +47,8 @@ void SettingsSleepDayPresenter::save(uint8_t day, uint16_t startMin, uint16_t en
         }
 
         if (apply) {
-            sett.sleep.days[d].startMin = startMin;
-            sett.sleep.days[d].endMin = endMin;
+            target.days[d].startMin = startMin;
+            target.days[d].endMin = endMin;
         }
     }
 

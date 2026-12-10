@@ -17,7 +17,8 @@
 namespace Settings
 {
 
-class LocalManager : public Settings::ManagerBase<WatchSettingsLocal> {
+// 2 KiB: two sets of day windows (sleep, quiet hours) outgrew the default 1 KiB.
+class LocalManager : public Settings::ManagerBase<WatchSettingsLocal, 2048> {
 public:
     static LocalManager& GetInstance()
     {

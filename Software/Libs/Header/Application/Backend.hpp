@@ -236,6 +236,7 @@ private:
     bool isBleFirmwareFile(std::string_view path);
     bool isBleAppFile(std::string_view path);
     bool isBleSettingsFile(std::string_view path);
+    bool isBleNotificationRulesFile(std::string_view path);
     bool isBleEpoFile(std::string_view path);
     void sendEpoTimeToGui(Interface::IGps::EpoPeriod period);
 
@@ -290,6 +291,9 @@ private:
     void guiHandler(const G2BEvent::SettingsLocal &evt);
     void guiHandler(const G2BEvent::SleepModeSet &evt);
     void guiHandler(const G2BEvent::SleepScheduleCheck &evt);
+    void guiHandler(const G2BEvent::NotificationRulesReq &evt);
+    void guiHandler(const G2BEvent::NotificationRuleSet &evt);
+    void guiHandler(const G2BEvent::NotificationAppSeen &evt);
 
     void guiHandler(const G2BEvent::UserAppListReq &evt);
     void guiHandler(const G2BEvent::UserAppIdsReq &evt);

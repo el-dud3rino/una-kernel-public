@@ -55,6 +55,11 @@ void Menu::setTitle(TypedTextId msgId)
     title.set(msgId);
 }
 
+void Menu::setTitle(touchgfx::Unicode::UnicodeChar *msg)
+{
+    title.set(msg);
+}
+
 void Menu::showTitle(bool state)
 {
     title.setVisible(state);

@@ -182,6 +182,7 @@ enum Id {
     ID_WATCH_FACE,
     ID_BACKLIGHT,
     ID_PHONE,
+    ID_NOTIFICATIONS,
     ID_SOUNDS,
     ID_VIBRATION,
     ID_GNSS,

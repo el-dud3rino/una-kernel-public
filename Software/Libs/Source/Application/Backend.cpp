@@ -29,6 +29,7 @@
 #include "SettingsDebugManager.hpp"
 #include "Pmic.hpp"
 #include "SettingsAccessories.hpp"
+#include "SettingsNotificationRules.hpp"
 #include "SDK/Messages/AccessoryMessages.hpp"
 #include "App/Manager.hpp"
 #include "App/AccessoryManager.hpp"
@@ -181,6 +182,9 @@ void Backend::thread()
     // Settings -> Sensors screen.
     Settings::Accessories::GetInstance().load();
     sendAccessoryConfig();
+
+    // Per-app phone notification rules. A missing file means no rules.
+    Settings::NotificationRules::GetInstance().load();
     // Receive live acquisition status from the central link.
     if (Ble::AccessoryCentral *c = Ble::AccessoryCentral::instance()) {
         c->attachStatusCallback(this);
@@ -551,6 +555,12 @@ bool Backend::isBleSettingsFile(std::string_view path)
 {
     // "2:/settings.json"
     return path == SETTINGS_FILE_FULL_PATH;
+}
+
+bool Backend::isBleNotificationRulesFile(std::string_view path)
+{
+    // "2:/notification_rules.json"
+    return path == NOTIFICATION_RULES_FILE_FULL_PATH;
 }
 
 bool Backend::isBleEpoFile(std::string_view path)
@@ -987,6 +997,55 @@ void Backend::guiHandler(const G2BEvent::SleepScheduleCheck &evt)
 {
     (void)evt;
     applySleepSchedule();
+}
+
+void Backend::guiHandler(const G2BEvent::NotificationRulesReq &evt)
+{
+    (void)evt;
+    sendEventToGui(B2GEvent::NotificationRules {
+            std::make_shared<const WatchNotificationRules>(
+                    Settings::NotificationRules::GetInstance().getSettings())});
+}
+
+void Backend::guiHandler(const G2BEvent::NotificationRuleSet &evt)
+{
+    const std::string_view app(evt.app, strnlen(evt.app, sizeof(evt.app)));
+    LOG_INFO("Notification rule: [%.*s] -> %s\n",
+            evt.others ? 6 : (int)app.size(), evt.others ? "others" : app.data(),
+            NotificationModeName::ToString(evt.mode));
+
+    // While the volume is open to a PC the files are the PC's.
+    if (mMsdOpen) {
+        LOG_WARNING("Notification rule not saved: USB drive is open\n");
+        return;
+    }
+
+    Settings::NotificationRules::GetInstance().updateSettings(
+            [&](WatchNotificationRules &rules) {
+                if (evt.others) {
+                    rules.defaultMode = evt.mode;
+                } else {
+                    rules.setMode(app, evt.mode);
+                }
+            });
+}
+
+void Backend::guiHandler(const G2BEvent::NotificationAppSeen &evt)
+{
+    // While the volume is open to a PC the files are the PC's. The app is
+    // offered again with its next notification.
+    if (mMsdOpen) {
+        return;
+    }
+
+    const std::string_view app(evt.app, strnlen(evt.app, sizeof(evt.app)));
+    Settings::NotificationRules &nr = Settings::NotificationRules::GetInstance();
+
+    // Checked first so a known app costs no write.
+    if (nr.getSettings().find(app) == nullptr) {
+        LOG_INFO("Notification rules: new app [%.*s]\n", (int)app.size(), app.data());
+        nr.updateSettings([&](WatchNotificationRules &rules) { rules.noteSeen(app); });
+    }
 }
 
 void Backend::guiHandler(const G2BEvent::UserAppIdsReq &evt)
@@ -2253,6 +2312,9 @@ void Backend::reloadSettingsAfterMsd()
     slm.load();
     sdm.load();
     sam.load();
+    if (Settings::NotificationRules::GetInstance().load()) {
+        Settings::NotificationRules::GetInstance().refreshBackup();
+    }
 
     // USB MSD writes bypass the managers' atomic write(), so refresh each
     // ".bak" from the just-reloaded primary to keep a crash-safe fallback.
@@ -2536,6 +2598,15 @@ void Backend::onFileWrite(const char *path, uint8_t pct)
         LOG_INFO("Settings updated\n");
     }
 
+    if (pct == 100 && isBleNotificationRulesFile(realPath)) {
+        Settings::NotificationRules &nr = Settings::NotificationRules::GetInstance();
+        if (nr.load()) {
+            nr.refreshBackup();
+        }
+        LOG_INFO("Notification rules updated: %u rules\n",
+                (unsigned)nr.getSettings().rules.size());
+    }
+
     if (isBleFirmwareFile(realPath) || isBleAppFile(realPath)) {
         sendEventToGui(B2GEvent::FirmwareUpdate{pct <= 100, pct});
         if (pct == 100) {
@@ -2592,10 +2663,34 @@ void Backend::onNotificationAdd(std::shared_ptr<PhoneNotification> &notification
 #endif
 
     WatchSettings settings = Settings::Manager::GetInstance().getSettings();
-
-    if (settings.phone.notifications) {
-        sendEventToGui(B2GEvent::PhoneNotificationAdd {notification, isNew});
+    if (!settings.phone.notifications) {
+        return;
     }
+
+    // Per-app rules. Applied here, before the GUI, so a blocked app's
+    // notification never enters the list or wakes the screen.
+    const WatchNotificationRules rules =
+            Settings::NotificationRules::GetInstance().getSettings();
+    const NotificationMode mode = rules.lookup(notification->getAppId());
+
+    // An app the rules have never seen is added to them (on the backend
+    // thread), so Settings -> Notifications can offer it.
+    const std::string &appId = notification->getAppId();
+    if (!appId.empty() && appId.size() <= WatchNotificationRules::kMaxAppIdLen
+            && rules.find(appId) == nullptr) {
+        G2BEvent::NotificationAppSeen seen {};
+        std::memcpy(seen.app, appId.data(), appId.size());
+        sendEventToBackend(seen);
+    }
+    if (mode == NotificationMode::Block) {
+        LOG_DEBUG("Notification #%u from [%.*s] blocked by rule\n",
+                notification->getUid(), (int)notification->getAppId().size(),
+                notification->getAppId().data());
+        return;
+    }
+    notification->setMode(mode);
+
+    sendEventToGui(B2GEvent::PhoneNotificationAdd {notification, isNew});
 }
 
 void Backend::onNotificationRemove(uint32_t uid)

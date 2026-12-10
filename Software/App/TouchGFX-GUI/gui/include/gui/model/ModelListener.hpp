@@ -126,6 +126,7 @@ public:
 
     virtual void onCommonSettings(const WatchSettings &sett) { }
     virtual void onLocalSettings(const WatchSettingsLocal &sett) { }
+    virtual void onNotificationRules(const std::shared_ptr<const WatchNotificationRules> &rules) { (void) rules; }
 
     // External accessories (Settings ▸ Sensors).
     virtual void onAccessoryConfig() { }

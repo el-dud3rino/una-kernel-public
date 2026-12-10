@@ -19,7 +19,7 @@ public:
     bool isCall();
 
 protected:
-    static const uint16_t skTimeout = GUI_CONFIG_MS_2_TICKS(5 * 1000);
+    static const uint16_t skTimeout = GUI_CONFIG_MS_2_TICKS(8 * 1000);
     uint16_t mCounter = skTimeout;
     std::shared_ptr<PhoneNotification> mNotification;
 

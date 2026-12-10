@@ -107,7 +107,7 @@ public:
     void bleStopFCC();
 
     // BLE Phone notification
-    void phoneNotificationPlay();
+    void phoneNotificationPlay(const std::shared_ptr<PhoneNotification> &notification);
     void phoneNotificationStop();
     bool phoneNotificationIsActive();
     void phoneNotificationClearAll();
@@ -147,6 +147,24 @@ public:
     // Which day the sleep window editor edits, 0 for Monday. Set before opening it.
     void setSleepEditDay(uint8_t day) { mSleepEditDay = day; }
     uint8_t getSleepEditDay() const { return mSleepEditDay; }
+
+    // Whether the schedule screens (SettingsSleep, SettingsSleepDay) edit the
+    // quiet hours rather than sleep mode. Set before opening them.
+    void setScheduleEditQuiet(bool quiet) { mScheduleEditQuiet = quiet; }
+    bool isScheduleEditQuiet() const { return mScheduleEditQuiet; }
+
+    // Quiet hours are on and now is inside one of their windows.
+    bool quietHoursNow() const;
+
+    // Per-app notification rules. The request is answered through
+    // ModelListener::onNotificationRules().
+    void notificationRulesRequest();
+    void notificationRuleSet(const std::string &app, NotificationMode mode);
+    void notificationRuleSetOthers(NotificationMode mode);
+
+    // Settings -> Notifications list position, kept across the mode screens.
+    void setPosMenuNotifications(uint16_t p) { mMenuPosition.notifications = p; }
+    uint16_t getPosMenuNotifications() const { return mMenuPosition.notifications; }
 
     // Apps
     void appRequestList(App::Type type);
@@ -425,6 +443,7 @@ protected:
         uint16_t sensors = 0;
         uint16_t backlight = 0;
         uint16_t sleep = 0;
+        uint16_t notifications = 0;
     } mMenuPosition {};
 
     /// Which value the shared clock "FORMAT" picker currently edits (see setClockPickerDate).
@@ -432,6 +451,9 @@ protected:
 
     /// The day the sleep window editor edits (see setSleepEditDay).
     uint8_t mSleepEditDay = 0;
+
+    /// The schedule screens edit quiet hours (see setScheduleEditQuiet).
+    bool mScheduleEditQuiet = false;
 
     /// Hard bound on the phone notification list. Each entry can hold ~2 KB of
     /// message text, so the list must stay capped regardless of how chatty the
@@ -467,7 +489,16 @@ protected:
     bool mNotificationVibroStarted = false;
     bool mNotificationBuzzerStarted = false;
 
+    /// Ticks left before a message notification's vibration is cut short.
+    /// The haptic driver's shortest alert effect is 750 ms, so a message plays
+    /// the 1 s alert and is stopped here after kMessageVibroMs. Calls are not
+    /// cut: they keep the full alert, repeated while ringing. 0 = none pending.
+    static constexpr uint32_t kMessageVibroMs = 500;
+    uint32_t mNotificationVibroStopTicks = 0;
+    void tickNotificationVibroStop();
+
     void evictOldestPhoneNotification();
+    static bool phoneNotificationWantsPopup(const PhoneNotification &notification);
 
     /// Latest Now Playing snapshot (null until the first media update / cleared
     /// on disconnect).
@@ -581,6 +612,7 @@ protected:
     void onDataEvent(const B2GEvent::FindPhoneConfirmation &evt);
     void onDataEvent(const B2GEvent::Settings &evt);
     void onDataEvent(const B2GEvent::SettingsLocal &evt);
+    void onDataEvent(const B2GEvent::NotificationRules &evt);
 
     void onDataEvent(const B2GEvent::UserAppList &evt);
     void onDataEvent(const B2GEvent::UserAppIds &evt);

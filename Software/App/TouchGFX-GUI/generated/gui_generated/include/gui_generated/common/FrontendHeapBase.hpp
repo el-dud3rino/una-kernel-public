@@ -102,6 +102,8 @@
 #include <gui/settingssleep_screen/SettingsSleepPresenter.hpp>
 #include <gui/settingssleepday_screen/SettingsSleepDayView.hpp>
 #include <gui/settingssleepday_screen/SettingsSleepDayPresenter.hpp>
+#include <gui/settingsnotifications_screen/SettingsNotificationsView.hpp>
+#include <gui/settingsnotifications_screen/SettingsNotificationsPresenter.hpp>
 #include <gui/trackingmenu_screen/TrackingMenuView.hpp>
 #include <gui/trackingmenu_screen/TrackingMenuPresenter.hpp>
 #include <gui/userapp_screen/UserAppView.hpp>
@@ -187,7 +189,8 @@ public:
             touchgfx::meta::TypeList< BleTestFCCView,
             touchgfx::meta::TypeList< BleTestTxFCCView,
             touchgfx::meta::TypeList< MediaControlView,
-            touchgfx::meta::Nil > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > >
+            touchgfx::meta::TypeList< SettingsNotificationsView,
+            touchgfx::meta::Nil > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > >
             > GeneratedViewTypes;
 
     /**
@@ -250,7 +253,8 @@ public:
             touchgfx::meta::TypeList< BleTestFCCPresenter,
             touchgfx::meta::TypeList< BleTestTxFCCPresenter,
             touchgfx::meta::TypeList< MediaControlPresenter,
-            touchgfx::meta::Nil > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > >
+            touchgfx::meta::TypeList< SettingsNotificationsPresenter,
+            touchgfx::meta::Nil > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > >
             > GeneratedPresenterTypes;
 
     /**
