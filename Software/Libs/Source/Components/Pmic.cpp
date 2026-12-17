@@ -299,6 +299,15 @@ bool Pmic::isChargeDone()
     return mPCA9420.getChargeStatus() == Hardware::PCA9420::ChargeStatus::DONE;
 }
 
+uint8_t Pmic::getChargeState()
+{
+    if (mIsPresent == false) {
+        return 0;
+    }
+
+    return static_cast<uint8_t>(mPCA9420.getChargeStatus());
+}
+
 bool Pmic::setChargeEnable(bool enable)
 {
     if (mIsPresent == false) {

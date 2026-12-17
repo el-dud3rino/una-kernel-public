@@ -310,6 +310,13 @@ void BatteryLogger::writeRecord(Reason reason)
     mLogger.appendHex(t.tempCo);
     mLogger.appendHex(t.dQAcc);
     mLogger.appendHex(t.dPAcc);
+    mLogger.append(static_cast<uint16_t>(mPmic.getChargeState()));
+    mLogger.append(t.vfSoc,      3);
+    mLogger.append(t.mixSoc,     3);
+    mLogger.append(t.avSoc,      3);
+    mLogger.append(t.repCap,     3);
+    mLogger.append(t.mixCap,     3);
+    mLogger.append(t.fullCap,    3);
 
     // Flush events (boot, POR, USB, charge transitions, shutdown) immediately so
     // they survive a power loss inside the flush interval; periodic samples stay

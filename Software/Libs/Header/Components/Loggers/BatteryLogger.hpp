@@ -98,7 +98,7 @@ private:
     };
     static const char* reasonToStr(Reason r);
 
-    static constexpr char     mHeader[]          = "Time,Seq,UptimeMs,Trigger,Batt Detect,USB Detected,Is Charging,VCell,AvgVCell,Current,AvgCurrent,RepSOC,FullCapRep,FullCapNom,QResidual,QH,Cycles,Status,FStat,RComp0,TempCo,dQAcc,dPAcc";
+    static constexpr char     mHeader[]          = "Time,Seq,UptimeMs,Trigger,Batt Detect,USB Detected,Is Charging,VCell,AvgVCell,Current,AvgCurrent,RepSOC,FullCapRep,FullCapNom,QResidual,QH,Cycles,Status,FStat,RComp0,TempCo,dQAcc,dPAcc,ChgState,VFSOC,MixSOC,AvSOC,RepCap,MixCap,FullCap";
     static constexpr char     mFolderName[]      = BATTERY_LOG_DIR_PATH;
     static constexpr uint32_t skFlushIntervalMs  = 60000;
     static constexpr size_t   skQueueSize        = 16;

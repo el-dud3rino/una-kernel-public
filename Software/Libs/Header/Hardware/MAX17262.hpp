@@ -74,8 +74,15 @@ public:
 
         // SOC family (decoded)
         float    repSoc;      ///< RepSOC (reg 0x06), reported %
+        float    mixSoc;      ///< MixSOC (reg 0x0D), mixed coulomb/voltage %
+        float    avSoc;       ///< AvSOC  (reg 0x0E), available %
+        float    vfSoc;       ///< VFSOC  (reg 0xFF), voltage-fuel-gauge %
+                              ///  (gates end-of-charge against FullSOCThr)
 
         // Capacity family (decoded)
+        float    repCap;      ///< RepCap     (reg 0x05), reported remaining, mAh
+        float    mixCap;      ///< MixCap     (reg 0x0F), mixed remaining, mAh
+        float    fullCap;     ///< FullCap    (reg 0x35), full capacity, mAh
         float    fullCapRep;  ///< FullCapRep (reg 0x10), load-adjusted, mAh
         float    fullCapNom;  ///< FullCapNom (reg 0x23), nominal cell capacity, mAh
         float    qResidual;   ///< QResidual  (reg 0x0C), reserved-below-empty, mAh

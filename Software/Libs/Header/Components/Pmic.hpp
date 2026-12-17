@@ -109,6 +109,13 @@ public:
     bool isChargeDone();
 
     /**
+     * @brief   Raw charger state (CHG_STATUS_2), for logging.
+     * @retval  0 idle, 1 dead battery, 2 low battery, 3/4 fast charge (CC
+     *          or CV), 5 top-off, 6 done; 0 if the PMIC is absent.
+     */
+    uint8_t getChargeState();
+
+    /**
      * @brief   Enable or disable the battery charger.
      * @param   enable: true = enable, false = disable.
      * @retval  Execution status. 'true' if success, 'false' otherwise.

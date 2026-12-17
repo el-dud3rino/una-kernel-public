@@ -138,6 +138,16 @@ bool MAX17262::readTelemetry(Telemetry& t)
     t.dQAcc      = raw(0x45);
     t.dPAcc      = raw(0x46);
     t.qh         = sraw(0x4D) * kCapScaler;
+    t.repCap     = raw(0x05)  * kCapScaler;
+    t.mixSoc     = raw(0x0D)  * kSocScaler;
+    t.avSoc      = raw(0x0E)  * kSocScaler;
+    t.mixCap     = raw(0x0F)  * kCapScaler;
+    t.fullCap    = raw(0x35)  * kCapScaler;
+
+    // VFSOC sits outside the burst; a failed read leaves it at 0 rather
+    // than dropping the whole sample.
+    uint16_t vfSoc = 0;
+    t.vfSoc = readReg(0xFF, vfSoc) ? vfSoc * kSocScaler : 0.0f;
 
     return true;
 }
