@@ -26,6 +26,9 @@ public:
     void setMode(const std::string &app, NotificationMode mode) { model->notificationRuleSet(app, mode); }
     void setOthersMode(NotificationMode mode) { model->notificationRuleSetOthers(mode); }
 
+    /// Whether a wrist tilt lights the screen during quiet hours.
+    void setQuietLiftToWake(bool on);
+
     /// Open the quiet hours schedule (SettingsSleep in its quiet hours role).
     void openQuietHours();
 

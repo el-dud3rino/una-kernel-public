@@ -71,12 +71,25 @@ inline bool inWindow(const Sleep &sleep, uint8_t day, uint16_t minute)
 }
 
 /**
- * @brief   Whether lift-to-wake should be running.
- * @retval  'true' when the Gesture setting is on and sleep mode is off.
+ * @brief   Whether quiet hours are on and one of their windows covers a time.
+ * @param   day: 0 for Monday to 6 for Sunday.
+ * @param   minute: Minutes after local midnight.
  */
-inline bool liftToWake(const WatchSettingsLocal &settings)
+inline bool quietNow(const WatchSettingsLocal &settings, uint8_t day, uint16_t minute)
 {
-    return settings.backlight.gesture && !settings.sleep.active;
+    return settings.quiet.schedule && inWindow(settings.quiet, day, minute);
+}
+
+/**
+ * @brief   Whether lift-to-wake should be running.
+ * @param   inQuietHours: quietNow() for the current local time.
+ * @retval  'true' when the Gesture setting is on, sleep mode is off, and it is
+ *          not quiet hours with lift-to-wake switched off for them.
+ */
+inline bool liftToWake(const WatchSettingsLocal &settings, bool inQuietHours = false)
+{
+    return settings.backlight.gesture && !settings.sleep.active &&
+           !(inQuietHours && !settings.quietLiftToWake);
 }
 
 /**

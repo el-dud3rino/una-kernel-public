@@ -25,13 +25,20 @@ void SettingsNotificationsPresenter::deactivate()
 
 void SettingsNotificationsPresenter::onLocalSettings(const WatchSettingsLocal &sett)
 {
-    view.setQuietHours(sett.quiet.schedule);
+    view.setQuietHours(sett.quiet.schedule, sett.quietLiftToWake);
 }
 
 void SettingsNotificationsPresenter::onNotificationRules(
         const std::shared_ptr<const WatchNotificationRules> &rules)
 {
     view.setRules(*rules);
+}
+
+void SettingsNotificationsPresenter::setQuietLiftToWake(bool on)
+{
+    WatchSettingsLocal sett = model->getLocalSettings();
+    sett.quietLiftToWake = on;
+    model->saveLocalSettings(sett);
 }
 
 void SettingsNotificationsPresenter::openQuietHours()

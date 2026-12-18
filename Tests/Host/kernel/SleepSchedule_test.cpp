@@ -17,6 +17,7 @@ using Sleep = WatchSettingsLocal::Sleep;
 
 constexpr uint8_t kMon = 0;
 constexpr uint8_t kTue = 1;
+constexpr uint8_t kWed = 2;
 constexpr uint8_t kSun = 6;
 
 constexpr uint16_t hm(int h, int m)
@@ -336,6 +337,48 @@ TEST(SleepSchedule, LiftToWakeNeedsGestureAndAwake)
 
     s.backlight.gesture = true;
     EXPECT_TRUE(SleepMode::liftToWake(s));
+}
+
+TEST(SleepSchedule, QuietHoursKeepLiftToWakeByDefault)
+{
+    WatchSettingsLocal s;
+    EXPECT_TRUE(s.quietLiftToWake);
+    EXPECT_TRUE(SleepMode::liftToWake(s, true));
+}
+
+TEST(SleepSchedule, QuietHoursCanTurnLiftToWakeOff)
+{
+    WatchSettingsLocal s;
+    s.quietLiftToWake = false;
+
+    EXPECT_FALSE(SleepMode::liftToWake(s, true));
+    // Outside the windows it is back.
+    EXPECT_TRUE(SleepMode::liftToWake(s, false));
+
+    // Gesture off wins either way.
+    s.backlight.gesture = false;
+    EXPECT_FALSE(SleepMode::liftToWake(s, false));
+}
+
+TEST(SleepSchedule, QuietNowNeedsScheduleAndWindow)
+{
+    WatchSettingsLocal s;
+    for (auto &d : s.quiet.days) {
+        d = {22 * 60, 7 * 60};
+    }
+
+    // Off: never quiet, window or not.
+    EXPECT_FALSE(SleepMode::quietNow(s, kTue, 23 * 60));
+
+    s.quiet.schedule = true;
+    EXPECT_TRUE(SleepMode::quietNow(s, kTue, 23 * 60));
+    EXPECT_TRUE(SleepMode::quietNow(s, kWed, 6 * 60));   // Tuesday's, past midnight
+    EXPECT_FALSE(SleepMode::quietNow(s, kWed, 12 * 60));
+
+    // The sleep schedule's windows play no part.
+    s.quiet.schedule = false;
+    s.sleep.schedule = true;
+    EXPECT_FALSE(SleepMode::quietNow(s, kTue, 23 * 60));
 }
 
 } // namespace

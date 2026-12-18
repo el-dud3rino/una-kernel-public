@@ -13,7 +13,8 @@
  *
  * The apps are the ones the watch has had a notification from, newest first.
  * R1 on an app (or on "Default") steps through the modes, and each
- * step is saved as it is made. R1 on "Quiet hours" opens its schedule.
+ * step is saved as it is made. R1 on "Quiet hours" opens its schedule; R1 on
+ * "Lift to wake" switches whether a wrist tilt lights the screen in them.
  */
 class SettingsNotificationsView : public SettingsNotificationsViewBase
 {
@@ -26,11 +27,12 @@ public:
     void setPositionId(uint16_t id);
     uint16_t getPositionId();
 
-    void setQuietHours(bool on);
+    void setQuietHours(bool on, bool liftToWake);
     void setRules(const WatchNotificationRules &rules);
 
     enum Id : uint16_t {
         ID_QUIET = 0,
+        ID_QUIET_LIFT,
         ID_OTHERS,
         ID_FIRST_APP,
     };
@@ -44,6 +46,7 @@ protected:
     };
 
     bool mQuiet = false;
+    bool mQuietLift = true;
     bool mLoaded = false;
     NotificationMode mOthers = NotificationMode::Default;
     std::array<Row, kMaxApps> mRows {};
@@ -51,6 +54,7 @@ protected:
     uint16_t mPosition = 0;
 
     void updateQuiet();
+    void updateQuietLift();
     void updateOthers();
     void updateApp(uint16_t row);
     void updateItem(uint16_t id, const char *name, const char *tip, bool big);

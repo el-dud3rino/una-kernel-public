@@ -37,6 +37,7 @@ void SettingsNotificationsView::setupScreen()
 
     menu.setNumberOfItems(ID_FIRST_APP);
     updateQuiet();
+    updateQuietLift();
     updateOthers();
 }
 
@@ -60,10 +61,12 @@ uint16_t SettingsNotificationsView::getPositionId()
     return menu.getSelectedItem();
 }
 
-void SettingsNotificationsView::setQuietHours(bool on)
+void SettingsNotificationsView::setQuietHours(bool on, bool liftToWake)
 {
     mQuiet = on;
+    mQuietLift = liftToWake;
     updateQuiet();
+    updateQuietLift();
 }
 
 void SettingsNotificationsView::setRules(const WatchNotificationRules &rules)
@@ -147,6 +150,16 @@ void SettingsNotificationsView::updateQuiet()
     menu.invalidate();
 }
 
+void SettingsNotificationsView::updateQuietLift()
+{
+    // Whether a wrist tilt lights the screen during quiet hours.
+    updateItem(ID_QUIET_LIFT, "Lift to wake", mQuietLift ? "ON in quiet hrs" : "OFF in quiet hrs", false);
+    menu.getNotSelectedItem(ID_QUIET_LIFT)->setTipColor(
+            mQuietLift ? Gui::Config::Color::MENU_NOT_SELECTED_TIP_ON
+                       : Gui::Config::Color::MENU_NOT_SELECTED_TIP_OFF);
+    menu.invalidate();
+}
+
 void SettingsNotificationsView::updateOthers()
 {
     updateItem(ID_OTHERS, "Default", mLoaded ? modeLabel(mOthers) : "...", false);
@@ -189,6 +202,10 @@ void SettingsNotificationsView::handleKeyEvent(uint8_t key)
         if (id == ID_QUIET) {
             presenter->openQuietHours();
             application().gotoSettingsSleepScreenNoTransition();
+        } else if (id == ID_QUIET_LIFT) {
+            mQuietLift = !mQuietLift;
+            presenter->setQuietLiftToWake(mQuietLift);
+            updateQuietLift();
         } else if (id == ID_OTHERS) {
             if (mLoaded) {
                 mOthers = nextMode(mOthers);

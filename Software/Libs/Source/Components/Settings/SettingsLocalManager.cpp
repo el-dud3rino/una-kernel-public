@@ -205,6 +205,9 @@ bool LocalManager::parse(const char*         buff,
     r.get("quiet.schedule", settings.quiet.schedule);
     readWindows(r, "quiet", settings.quiet);
 
+    // Version 7. Absent in older files, which leaves lift-to-wake on.
+    r.get("quiet.liftToWake", settings.quietLiftToWake);
+
     return true;
 }
 
@@ -288,6 +291,7 @@ size_t LocalManager::create(const WatchSettingsLocal& settings,
     {
         SDK::JsonStreamWriter::KeyedMapScope m{w, "quiet"};
         w.add("schedule", settings.quiet.schedule);
+        w.add("liftToWake", settings.quietLiftToWake);
 
         for (uint8_t d = 0; d < WatchSettingsLocal::Sleep::kDays; ++d) {
             SDK::JsonStreamWriter::KeyedMapScope day{w, kDayKeys[d]};

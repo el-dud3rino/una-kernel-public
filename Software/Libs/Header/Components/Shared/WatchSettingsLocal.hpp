@@ -23,7 +23,7 @@
 struct WatchSettingsLocal {
 
     /// Settings version.
-    static constexpr uint8_t kVersion = 6;
+    static constexpr uint8_t kVersion = 7;
 
     /**
      * @brief GPS power mode enumeration.
@@ -237,10 +237,18 @@ struct WatchSettingsLocal {
     // Added in version 6
     /// Quiet hours: inside one of these windows a phone notification still
     /// pops up, but without sound, vibration or lighting the screen. Unlike
-    /// sleep mode it leaves lift-to-wake alone and has no state of its own:
+    /// sleep mode it leaves lift-to-wake alone (unless quietLiftToWake is
+    /// off) and has no state of its own:
     /// only 'schedule' and 'days' are used, and the GUI checks the clock when
     /// a notification arrives.
     Sleep quiet;
+
+    // Added in version 7
+    /// Lift-to-wake inside quiet hours. Off keeps a wrist tilt from lighting
+    /// the screen while a quiet hours window is running (and quiet hours are
+    /// on); outside the windows lift-to-wake follows the Gesture setting and
+    /// sleep mode as before.
+    bool quietLiftToWake = true;
 
     /**
      * @brief Equality operator to compare two local settings configurations.
@@ -260,7 +268,8 @@ struct WatchSettingsLocal {
                 backlight == other.backlight &&
                 sleep == other.sleep &&
                 developerMode == other.developerMode &&
-                quiet == other.quiet);
+                quiet == other.quiet &&
+                quietLiftToWake == other.quietLiftToWake);
     }
 
     /**

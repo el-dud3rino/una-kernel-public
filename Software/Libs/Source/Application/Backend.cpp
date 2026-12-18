@@ -448,7 +448,22 @@ void Backend::applySleepSchedule()
 
 void Backend::updateLiftToWake()
 {
-    const bool want = SleepMode::liftToWake(Settings::LocalManager::GetInstance().getSettings());
+    const WatchSettingsLocal &settings = Settings::LocalManager::GetInstance().getSettings();
+
+    // Quiet hours count only once the RTC holds a real time, as for the sleep
+    // schedule: before that the hour is arbitrary.
+    bool inQuietHours = false;
+    if (Driver::Rtc::GetInstance().isTimeSet()) {
+        time_t now = time(nullptr);
+        std::tm localTime;
+        if (localtime_r(&now, &localTime) != nullptr) {
+            const uint16_t minute = static_cast<uint16_t>(localTime.tm_hour * 60 + localTime.tm_min);
+            inQuietHours = SleepMode::quietNow(settings,
+                    SleepMode::dayFromTmWday(localTime.tm_wday), minute);
+        }
+    }
+
+    const bool want = SleepMode::liftToWake(settings, inQuietHours);
     if (want == mWristWake.isConnected()) {
         return;
     }
@@ -963,9 +978,9 @@ void Backend::guiHandler(const G2BEvent::SettingsLocal &evt)
         applySleepSchedule();
     }
 
-    if (current.backlight.gesture != evt.settings.backlight.gesture) {
-        updateLiftToWake();
-    }
+    // Gesture, or quiet hours and their lift-to-wake switch, may have changed.
+    // Cheap when nothing did: it acts only on a change of answer.
+    updateLiftToWake();
 
     // Choosing a different face changes who should be drawing, which is the
     // other half of what the rule decides. Only on a change: this handler runs
@@ -997,6 +1012,10 @@ void Backend::guiHandler(const G2BEvent::SleepScheduleCheck &evt)
 {
     (void)evt;
     applySleepSchedule();
+
+    // Every minute, for quiet hours starting or ending: they have no state of
+    // their own to change, so applySleepSchedule() does not see them.
+    updateLiftToWake();
 }
 
 void Backend::guiHandler(const G2BEvent::NotificationRulesReq &evt)
